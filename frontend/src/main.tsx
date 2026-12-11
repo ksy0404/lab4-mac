@@ -1,0 +1,173 @@
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { createRoot } from 'react-dom/client';
+import './style.css';
+
+type Level = 'public' | 'internal' | 'confidential' | 'secret';
+type User = {id:number; login:string; clearance:Level};
+type Resource = {id:number; title:string; classification:Level; allowed:boolean};
+type DocumentData = {id:number; title:string; classification:Level; content:string};
+const levels:Level[] = ['public','internal','confidential','secret'];
+const names:Record<Level,string> = {public:'Общедоступный',internal:'Внутренний',confidential:'Конфиденциальный',secret:'Секретный'};
+class ApiError extends Error { constructor(public status:number, message:string){super(message);} }
+async function api<T>(path:string, data?:unknown):Promise<T>{
+  const response = await fetch('/api'+path, {method:data===undefined?'GET':'POST',credentials:'same-origin',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
+  const json = await response.json();
+  if(!response.ok) throw new ApiError(response.status, typeof json.detail==='string'?json.detail:'Ошибка запроса');
+  return json as T;
+}
+const message = (e:unknown) => e instanceof ApiError ? `HTTP ${e.status} — ${e.message}` : 'Не удалось связаться с сервером. Проверьте запуск контейнеров.';
+function LevelTag({level}:{level:Level}){return <span className={'level '+level}>{level} · {levels.indexOf(level)}</span>}
+function Shield(){return <svg width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M16 2 29 7v11c0 8-7 13-13 16C10 31 3 26 3 18V7L16 2Z" stroke="currentColor" strokeWidth="2.5"/><path d="m10 17 4 4 8-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+function App(){
+  const [page,setPage]=useState(location.pathname==='/login'?'login':location.pathname==='/resources'?'resources':'register');
+  const [user,setUser]=useState<User|null>(null);
+  const [loading,setLoading]=useState(true);
+  const [login,setLogin]=useState(''); const [password,setPassword]=useState('');
+  const [notice,setNotice]=useState<{kind:'good'|'bad';text:string}|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [resources,setResources]=useState<Resource[]>([]);
+  const [result,setResult]=useState<{status:number; text:string; doc?:DocumentData}|null>(null);
+  function go(next:string){history.pushState(null,'','/'+next);setPage(next);setNotice(null);setResult(null);setPassword('');}
+  useEffect(()=>{const back=()=>{setPage(location.pathname.slice(1)||'register');setNotice(null);setResult(null);setPassword('');};window.addEventListener('popstate',back);return()=>window.removeEventListener('popstate',back);},[]);
+  useEffect(()=>{api<User>('/me').then(setUser).catch((e:unknown)=>{if(!(e instanceof ApiError && e.status===401))setNotice({kind:'bad',text:message(e)});}).finally(()=>setLoading(false));},[]);
+  async function refresh(){
+    try{const u=await api<User>('/me');setUser(u);setResources(await api<Resource[]>('/resources'));}
+    catch(e){setResources([]);setResult({status:e instanceof ApiError?e.status:0,text:message(e)});if(e instanceof ApiError&&e.status===401)setUser(null);}
+  }
+  useEffect(()=>{if(page==='resources'&&user){void refresh();}},[page,user?.id]);
+  async function submit(e:FormEvent){e.preventDefault();setBusy(true);setNotice(null);
+    try{
+      if(page==='register'){const r=await api<{message:string;clearance:Level}>('/register',{login,password});setNotice({kind:'good',text:`HTTP 201 — ${r.message}. Уровень допуска: ${r.clearance}.`});setPassword('');}
+      else{const u=await api<User>('/login',{login,password});setUser(u);go('resources');}
+    }catch(e){setNotice({kind:'bad',text:message(e)});}finally{setBusy(false);}
+  }
+  async function open(id:number){setResult(null);setBusy(true);
+    try{const doc=await api<DocumentData>('/resources/'+id);setResult({status:200,text:'Доступ разрешён сервером',doc});}
+    catch(e){setResult({status:e instanceof ApiError?e.status:0,text:message(e)});if(e instanceof ApiError&&e.status===401){setUser(null);setResources([]);}}
+    finally{setBusy(false);}
+  }
+  async function logout(){try{await api('/logout',{});setUser(null);setResources([]);setLogin('');go('login');}catch(e){setNotice({kind:'bad',text:message(e)});}}
+  return (
+    <>
+      <header>
+        <div className="nav">
+          <div className="brand">
+            <Shield />
+            <div>
+              <strong>MAC / Хранилище</strong>
+              <small>ЛАБОРАТОРНАЯ РАБОТА 04</small>
+            </div>
+          </div>
+          <nav aria-label="Навигация">
+            <button className={page === 'register' ? 'active' : ''} onClick={() => go('register')}>Регистрация</button>
+            <button className={page === 'login' ? 'active' : ''} onClick={() => go('login')}>Вход</button>
+            <button className={page === 'resources' ? 'active' : ''} onClick={() => go('resources')}>Ресурсы</button>
+            {user && <button onClick={logout}>Выйти</button>}
+          </nav>
+        </div>
+      </header>
+      <main>
+        <div className="eyebrow">ИНФОРМАЦИОННАЯ БЕЗОПАСНОСТЬ / ВАРИАНТ 1</div>
+        {page === 'resources' ? (
+          <>
+            <h1>Защищённые ресурсы</h1>
+            <p className="intro">Мандатная модель доступа: сервер сравнивает допуск субъекта и секретность объекта.</p>
+            {loading ? (
+              <div className="panel">Проверка сессии…</div>
+            ) : !user ? (
+              <div className="panel">
+                <h2>Требуется авторизация</h2>
+                <p>Войдите, чтобы проверить доступ к документам.</p>
+                <button className="primary" onClick={() => go('login')}>Войти</button>
+              </div>
+            ) : (
+              <>
+                <section className="identity panel">
+                  <div>
+                    <div className="label">ТЕКУЩИЙ ПОЛЬЗОВАТЕЛЬ</div>
+                    <h2>{user.login}</h2>
+                    <span className="muted">Допуск: {names[user.clearance]}</span>
+                  </div>
+                  <LevelTag level={user.clearance} />
+                  <button className="secondary" onClick={() => {setResult(null); void refresh();}}>Обновить допуск</button>
+                </section>
+                <div className="resource-grid">
+                  {resources.map(r => (
+                    <article className="panel resource" key={r.id}>
+                      <div className="resource-top">
+                        <span className="label">ДОКУМЕНТ {String(r.id).padStart(2, '0')}</span>
+                        <LevelTag level={r.classification} />
+                      </div>
+                      <h2>{r.title}</h2>
+                      <p className={r.allowed ? 'allowed' : 'denied'}>{r.allowed ? '● Доступ разрешён' : '● Недостаточный допуск'}</p>
+                      <button className="secondary" disabled={busy} onClick={() => open(r.id)}>Проверить доступ →</button>
+                    </article>
+                  ))}
+                </div>
+                {result && (
+                  <section aria-live="polite" className={'panel result ' + (result.status === 200 ? 'success' : 'failure')}>
+                    <div className="label">ОТВЕТ BACKEND</div>
+                    <h2>{result.status === 200 ? 'HTTP 200 — OK' : result.status === 403 ? 'HTTP 403 — Forbidden' : `HTTP ${result.status || '—'}`}</h2>
+                    <p>{result.text}</p>
+                    {result.status === 403 && (
+                      <div className="meme">
+                        <img src="/denied.jpg" alt="Доступ запрещён" />
+                      </div>
+                    )}
+                    {result.doc && (
+                      <>
+                        <h3>{result.doc.title}</h3>
+                        <p className="document">{result.doc.content}</p>
+                      </>
+                    )}
+                  </section>
+                )}
+              </>
+            )}
+            {notice && <p role="alert" className={'notice ' + notice.kind}>{notice.text}</p>}
+          </>
+        ) : (
+          <>
+            <h1>{page === 'register' ? 'Регистрация пользователя' : 'Вход в систему'}</h1>
+            <p className="intro">{page === 'register' ? 'Создайте учебную учётную запись с начальным уровнем public.' : 'Авторизуйтесь для демонстрации проверки уровня допуска.'}</p>
+            <div className="auth-grid">
+              <section className="panel">
+                <h2>{page === 'register' ? 'Новая учётная запись' : 'Данные учётной записи'}</h2>
+                <form onSubmit={submit}>
+                  <label htmlFor="login">Логин</label>
+                  <input id="login" value={login} onChange={e => setLogin(e.target.value)} placeholder="student_01" autoComplete="username" required />
+                  <label htmlFor="password">Пароль</label>
+                  <input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Введите пароль" autoComplete={page === 'register' ? 'new-password' : 'current-password'} required />
+                  {page === 'register' && <small className="muted">От 8 символов: заглавная и строчная буквы, цифра и спецсимвол.</small>}
+                  <button className="primary" disabled={busy} type="submit">{busy ? 'Отправка…' : page === 'register' ? 'Зарегистрироваться' : 'Войти'}</button>
+                </form>
+                {page === 'register' && notice?.kind === 'good' && (
+                  <div className="meme">
+                    <img src="/success.jpg" alt="Успешная регистрация" />
+                    <p>Поздравляем, ты теперь субъект доступа!</p>
+                  </div>
+                )}
+                {notice && <p role="alert" className={'notice ' + notice.kind}>{notice.text}</p>}
+                <button className="text-button" onClick={() => go(page === 'register' ? 'login' : 'register')}>{page === 'register' ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'}</button>
+              </section>
+              <aside className="panel explanation">
+                <div className="label">ПОЛИТИКА ДОСТУПА</div>
+                <h2>Четыре уровня секретности</h2>
+                {[...levels].reverse().map(l => (
+                  <div className="level-row" key={l}>
+                    <LevelTag level={l} />
+                    <span>{names[l]}</span>
+                  </div>
+                ))}
+                <p className="muted">Новый пользователь получает public. Повышение допуска выполняет только доверенный администратор. Пароли хэшируются на сервере алгоритмом Argon2id.</p>
+              </aside>
+            </div>
+          </>
+        )}
+      </main>
+      <footer>Учебная система · MAC · React / FastAPI / PostgreSQL <span>Данные документов вымышлены</span></footer>
+    </>
+  );
+}
+createRoot(document.getElementById('root')!).render(<App/>);
