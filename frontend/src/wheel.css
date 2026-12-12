@@ -1,0 +1,70 @@
+.wheel-title {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.wheel-panel {
+  width: min(100%, 680px);
+  margin-inline: auto;
+  display: grid;
+  justify-items: center;
+  padding-block: 36px;
+}
+
+.wheel-stage {
+  width: min(100%, 480px);
+  aspect-ratio: 1;
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.wheel-disc {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: conic-gradient(
+    from -45deg,
+    #44202b 0deg 89deg, #55515b 89deg 90deg,
+    #17171e 90deg 179deg, #55515b 179deg 180deg,
+    #101015 180deg 269deg, #55515b 269deg 270deg,
+    #17171e 270deg 359deg, #55515b 359deg 360deg
+  );
+  box-shadow: inset 0 0 0 5px var(--bg-card);
+}
+
+.wheel-secret {
+  position: absolute;
+  top: 21%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.wheel-pointer {
+  position: absolute;
+  z-index: 1;
+  top: -8px;
+  left: 50%;
+  width: 18px;
+  height: 22px;
+  transform: translateX(-50%);
+  background: var(--text-1);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.wheel-hub {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 22px;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.wheel-result {
+  width: min(100%, 320px);
+  min-height: 66px;
+  text-align: center;
+}

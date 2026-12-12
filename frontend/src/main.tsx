@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import { Wheel } from './Wheel';
 
 type Level = 'public' | 'internal' | 'confidential' | 'secret';
 type User = {id:number; login:string; clearance:Level};
@@ -12,7 +13,7 @@ const names:Record<Level,string> = {public:'Общедоступный',internal
 const BASE = import.meta.env.BASE_URL.replace(/\/+$/, '');
 function getPage(): string {
   const rel = (BASE && location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : location.pathname).replace(/^\/+|\/+$/g, '');
-  return rel === 'login' ? 'login' : rel === 'resources' ? 'resources' : 'register';
+  return rel === 'login' || rel === 'resources' || rel === 'wheel' ? rel : 'register';
 }
 class ApiError extends Error { constructor(public status:number, message:string){super(message);} }
 async function api<T>(path:string, data?:unknown):Promise<T>{
@@ -73,13 +74,14 @@ function App(){
             <button className={'nav-btn' + (page === 'register' ? ' active' : '')} onClick={() => go('register')}>Регистрация</button>
             <button className={'nav-btn' + (page === 'login' ? ' active' : '')} onClick={() => go('login')}>Вход</button>
             <button className={'nav-btn' + (page === 'resources' ? ' active' : '')} onClick={() => go('resources')}>Ресурсы</button>
+            <button className={'nav-btn' + (page === 'wheel' ? ' active' : '')} onClick={() => go('wheel')}>Колесо</button>
             {user && <button className="nav-btn" onClick={logout}>Выйти</button>}
           </nav>
         </div>
       </header>
       <main>
         <div className="eyebrow">ИНФОРМАЦИОННАЯ БЕЗОПАСНОСТЬ / ВАРИАНТ 1</div>
-        {page === 'resources' ? (
+        {page === 'wheel' ? <Wheel /> : page === 'resources' ? (
           <>
             <h1>Защищённые ресурсы</h1>
             <p className="intro">Мандатная модель доступа: сервер сравнивает допуск субъекта и секретность объекта.</p>
