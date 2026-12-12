@@ -23,7 +23,7 @@ async function api<T>(path:string, data?:unknown):Promise<T>{
 }
 const message = (e:unknown) => e instanceof ApiError ? `HTTP ${e.status} — ${e.message}` : 'Не удалось связаться с сервером. Проверьте запуск контейнеров.';
 function LevelTag({level}:{level:Level}){return <span className={'level '+level}>{level} · {levels.indexOf(level)}</span>}
-function Shield(){return <svg width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M16 2 29 7v11c0 8-7 13-13 16C10 31 3 26 3 18V7L16 2Z" stroke="currentColor" strokeWidth="2.5"/><path d="m10 17 4 4 8-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+function BrandMark(){return <div className="brand-mark" aria-hidden="true">MAC</div>}
 function App(){
   const [page,setPage]=useState(getPage);
   const [user,setUser]=useState<User|null>(null);
@@ -55,20 +55,25 @@ function App(){
   async function logout(){try{await api('/logout',{});setUser(null);setResources([]);setLogin('');go('login');}catch(e){setNotice({kind:'bad',text:message(e)});}}
   return (
     <>
-      <header>
-        <div className="nav">
+      <div className="bg-grid-layer" aria-hidden="true" />
+      <div className="ambient-stage" aria-hidden="true">
+        <div className="ambient-rays" />
+        <div className="ambient-orb" />
+      </div>
+      <header className="navbar">
+        <div className="navbar-inner">
           <div className="brand">
-            <Shield />
+            <BrandMark />
             <div>
               <strong>MAC / Хранилище</strong>
               <small>ЛАБОРАТОРНАЯ РАБОТА 04</small>
             </div>
           </div>
           <nav aria-label="Навигация">
-            <button className={page === 'register' ? 'active' : ''} onClick={() => go('register')}>Регистрация</button>
-            <button className={page === 'login' ? 'active' : ''} onClick={() => go('login')}>Вход</button>
-            <button className={page === 'resources' ? 'active' : ''} onClick={() => go('resources')}>Ресурсы</button>
-            {user && <button onClick={logout}>Выйти</button>}
+            <button className={'nav-btn' + (page === 'register' ? ' active' : '')} onClick={() => go('register')}>Регистрация</button>
+            <button className={'nav-btn' + (page === 'login' ? ' active' : '')} onClick={() => go('login')}>Вход</button>
+            <button className={'nav-btn' + (page === 'resources' ? ' active' : '')} onClick={() => go('resources')}>Ресурсы</button>
+            {user && <button className="nav-btn" onClick={logout}>Выйти</button>}
           </nav>
         </div>
       </header>
@@ -83,8 +88,8 @@ function App(){
             ) : !user ? (
               <div className="panel">
                 <h2>Требуется авторизация</h2>
-                <p>Войдите, чтобы проверить доступ к документам.</p>
-                <button className="primary" onClick={() => go('login')}>Войти</button>
+                <p className="muted">Войдите, чтобы проверить доступ к документам.</p>
+                <button className="btn btn-primary" onClick={() => go('login')}>Войти</button>
               </div>
             ) : (
               <>
@@ -95,7 +100,7 @@ function App(){
                     <span className="muted">Допуск: {names[user.clearance]}</span>
                   </div>
                   <LevelTag level={user.clearance} />
-                  <button className="secondary" onClick={() => {setResult(null); void refresh();}}>Обновить допуск</button>
+                  <button className="btn btn-ghost" onClick={() => {setResult(null); void refresh();}}>Обновить допуск</button>
                 </section>
                 <div className="resource-grid">
                   {resources.map(r => (
@@ -106,7 +111,7 @@ function App(){
                       </div>
                       <h2>{r.title}</h2>
                       <p className={r.allowed ? 'allowed' : 'denied'}>{r.allowed ? '● Доступ разрешён' : '● Недостаточный допуск'}</p>
-                      <button className="secondary" disabled={busy} onClick={() => open(r.id)}>Проверить доступ →</button>
+                      <button className="btn btn-ghost" disabled={busy} onClick={() => open(r.id)}>Проверить доступ →</button>
                     </article>
                   ))}
                 </div>
@@ -145,7 +150,7 @@ function App(){
                   <label htmlFor="password">Пароль</label>
                   <input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Введите пароль" autoComplete={page === 'register' ? 'new-password' : 'current-password'} required />
                   {page === 'register' && <small className="muted">От 8 символов: заглавная и строчная буквы, цифра и спецсимвол.</small>}
-                  <button className="primary" disabled={busy} type="submit">{busy ? 'Отправка…' : page === 'register' ? 'Зарегистрироваться' : 'Войти'}</button>
+                  <button className="btn btn-primary" disabled={busy} type="submit">{busy ? 'Отправка…' : page === 'register' ? 'Зарегистрироваться' : 'Войти'}</button>
                 </form>
                 {page === 'register' && notice?.kind === 'good' && (
                   <div className="meme">
@@ -171,7 +176,10 @@ function App(){
           </>
         )}
       </main>
-      <footer>Учебная система · MAC · React / FastAPI / PostgreSQL <span>Данные документов вымышлены</span></footer>
+      <footer>
+        <span>MAC · React / FastAPI / PostgreSQL · Данные документов вымышлены</span>
+        <a href="/">← k0p0tb.space</a>
+      </footer>
     </>
   );
 }
