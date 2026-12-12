@@ -146,9 +146,13 @@ function App(){
                 <h2>{page === 'register' ? 'Новая учётная запись' : 'Данные учётной записи'}</h2>
                 <form onSubmit={submit}>
                   <label htmlFor="login">Логин</label>
-                  <input id="login" value={login} onChange={e => setLogin(e.target.value)} placeholder="student_01" autoComplete="username" required />
+                  <div className="field-box">
+                    <input id="login" value={login} onChange={e => setLogin(e.target.value)} placeholder="student_01" autoComplete="username" required />
+                  </div>
                   <label htmlFor="password">Пароль</label>
-                  <input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Введите пароль" autoComplete={page === 'register' ? 'new-password' : 'current-password'} required />
+                  <div className="field-box">
+                    <input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Введите пароль" autoComplete={page === 'register' ? 'new-password' : 'current-password'} required />
+                  </div>
                   {page === 'register' && <small className="muted">От 8 символов: заглавная и строчная буквы, цифра и спецсимвол.</small>}
                   <button className="btn btn-primary" disabled={busy} type="submit">{busy ? 'Отправка…' : page === 'register' ? 'Зарегистрироваться' : 'Войти'}</button>
                 </form>
