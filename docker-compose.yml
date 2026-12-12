@@ -28,6 +28,7 @@ services:
       ARGON2_PARALLELISM: ${ARGON2_PARALLELISM:-4}
       SESSION_SECURE: ${SESSION_SECURE:-false}
       SESSION_MINUTES: ${SESSION_MINUTES:-30}
+      COOKIE_PATH: ${COOKIE_PATH:-/api}
     depends_on:
       db:
         condition: service_healthy
@@ -38,7 +39,10 @@ services:
       retries: 20
     restart: unless-stopped
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_BASE_PATH: ${VITE_BASE_PATH:-/}
     environment:
       BACKEND_PORT: ${PORT:-8000}
     ports:

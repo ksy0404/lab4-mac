@@ -9,9 +9,14 @@ type Resource = {id:number; title:string; classification:Level; allowed:boolean}
 type DocumentData = {id:number; title:string; classification:Level; content:string};
 const levels:Level[] = ['public','internal','confidential','secret'];
 const names:Record<Level,string> = {public:'Общедоступный',internal:'Внутренний',confidential:'Конфиденциальный',secret:'Секретный'};
+const BASE = import.meta.env.BASE_URL.replace(/\/+$/, '');
+function getPage(): string {
+  const rel = (BASE && location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : location.pathname).replace(/^\/+|\/+$/g, '');
+  return rel === 'login' ? 'login' : rel === 'resources' ? 'resources' : 'register';
+}
 class ApiError extends Error { constructor(public status:number, message:string){super(message);} }
 async function api<T>(path:string, data?:unknown):Promise<T>{
-  const response = await fetch('/api'+path, {method:data===undefined?'GET':'POST',credentials:'same-origin',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
+  const response = await fetch(BASE+'/api'+path, {method:data===undefined?'GET':'POST',credentials:'same-origin',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
   const json = await response.json();
   if(!response.ok) throw new ApiError(response.status, typeof json.detail==='string'?json.detail:'Ошибка запроса');
   return json as T;
@@ -20,7 +25,7 @@ const message = (e:unknown) => e instanceof ApiError ? `HTTP ${e.status} — ${e
 function LevelTag({level}:{level:Level}){return <span className={'level '+level}>{level} · {levels.indexOf(level)}</span>}
 function Shield(){return <svg width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M16 2 29 7v11c0 8-7 13-13 16C10 31 3 26 3 18V7L16 2Z" stroke="currentColor" strokeWidth="2.5"/><path d="m10 17 4 4 8-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
 function App(){
-  const [page,setPage]=useState(location.pathname==='/login'?'login':location.pathname==='/resources'?'resources':'register');
+  const [page,setPage]=useState(getPage);
   const [user,setUser]=useState<User|null>(null);
   const [loading,setLoading]=useState(true);
   const [login,setLogin]=useState(''); const [password,setPassword]=useState('');
@@ -28,8 +33,8 @@ function App(){
   const [busy,setBusy]=useState(false);
   const [resources,setResources]=useState<Resource[]>([]);
   const [result,setResult]=useState<{status:number; text:string; doc?:DocumentData}|null>(null);
-  function go(next:string){history.pushState(null,'','/'+next);setPage(next);setNotice(null);setResult(null);setPassword('');}
-  useEffect(()=>{const back=()=>{setPage(location.pathname.slice(1)||'register');setNotice(null);setResult(null);setPassword('');};window.addEventListener('popstate',back);return()=>window.removeEventListener('popstate',back);},[]);
+  function go(next:string){history.pushState(null,'',`${BASE}/${next}`);setPage(next);setNotice(null);setResult(null);setPassword('');}
+  useEffect(()=>{const back=()=>{setPage(getPage());setNotice(null);setResult(null);setPassword('');};window.addEventListener('popstate',back);return()=>window.removeEventListener('popstate',back);},[]);
   useEffect(()=>{api<User>('/me').then(setUser).catch((e:unknown)=>{if(!(e instanceof ApiError && e.status===401))setNotice({kind:'bad',text:message(e)});}).finally(()=>setLoading(false));},[]);
   async function refresh(){
     try{const u=await api<User>('/me');setUser(u);setResources(await api<Resource[]>('/resources'));}
@@ -112,7 +117,7 @@ function App(){
                     <p>{result.text}</p>
                     {result.status === 403 && (
                       <div className="meme">
-                        <img src="/denied.jpg" alt="Доступ запрещён" />
+                        <img src={`${BASE}/denied.jpg`} alt="Доступ запрещён" />
                       </div>
                     )}
                     {result.doc && (
@@ -144,7 +149,7 @@ function App(){
                 </form>
                 {page === 'register' && notice?.kind === 'good' && (
                   <div className="meme">
-                    <img src="/success.jpg" alt="Успешная регистрация" />
+                    <img src={`${BASE}/success.jpg`} alt="Успешная регистрация" />
                     <p>Поздравляем, ты теперь субъект доступа!</p>
                   </div>
                 )}

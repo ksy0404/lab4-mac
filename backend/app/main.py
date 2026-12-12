@@ -106,13 +106,13 @@ def create_app(settings: Settings, engine=None):
             user.password_hash = hasher.hash(data.password)
             db.commit()
         response.set_cookie(COOKIE, issue_token(user.id, settings), max_age=settings.session_minutes * 60,
-                            httponly=True, secure=settings.session_secure, samesite='strict', path='/api')
+                            httponly=True, secure=settings.session_secure, samesite='strict', path=settings.cookie_path)
         audit('login_success', user_id=user.id, status=200)
         return {'id': user.id, 'login': user.login, 'clearance': user.clearance}
 
     @app.post('/api/logout')
     def logout(response: Response):
-        response.delete_cookie(COOKIE, path='/api', secure=settings.session_secure, httponly=True, samesite='strict')
+        response.delete_cookie(COOKIE, path=settings.cookie_path, secure=settings.session_secure, httponly=True, samesite='strict')
         return {'message': 'Вы вышли из системы'}
 
     @app.get('/api/me')

@@ -14,6 +14,7 @@ class Settings:
     argon2_parallelism: int = 4
     session_secure: bool = False
     session_minutes: int = 30
+    cookie_path: str = '/api'
 
     def __post_init__(self):
         if len(self.secret_key.encode()) < 32:
@@ -37,4 +38,5 @@ class Settings:
             argon2_parallelism=int(os.getenv('ARGON2_PARALLELISM', '4')),
             session_secure=os.getenv('SESSION_SECURE', 'false').lower() == 'true',
             session_minutes=int(os.getenv('SESSION_MINUTES', '30')),
+            cookie_path=os.getenv('COOKIE_PATH', '/api'),
         )
